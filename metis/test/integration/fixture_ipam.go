@@ -176,7 +176,7 @@ func (n *nodeHandle) DeletePod(id string) {
 		StdinData:   n.cniNetConf,
 	}
 
-	if err := n.cniPlugin.CmdDelResult(args); err != nil {
+	if err := n.cniPlugin.CmdDel(args); err != nil {
 		n.fixture.t.Fatalf("CNI CmdDel(%s) on node %s failed: %v", id, n.name, err)
 	}
 }
@@ -186,7 +186,7 @@ func (n *nodeHandle) DeletePod(id string) {
 func (n *nodeHandle) BlockState(cidr string) store.CidrBlockState {
 	n.fixture.t.Helper()
 	var state string
-	row := n.store.DB().QueryRowContext(n.fixture.ctx, "SELECT state FROM cidr_blocks WHERE cidr = ?", cidr)
+	row := n.store.DB().QueryRowContext(n.fixture.ctx, "SELECT state FROM cidr_blocks WHERE cidr = ? AND network = ?", cidr, defaultNetwork)
 	if err := row.Scan(&state); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ""

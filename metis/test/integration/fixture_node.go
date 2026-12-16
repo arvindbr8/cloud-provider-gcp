@@ -39,7 +39,7 @@ import (
 	"github.com/GoogleCloudPlatform/k8s-cloud-provider/pkg/cloud/meta"
 	cnitypes "github.com/containernetworking/cni/pkg/types"
 	"github.com/go-logr/logr"
-	compute "google.golang.org/api/compute/v1"
+	computebeta "google.golang.org/api/compute/v0.beta"
 	computepreview "google.golang.org/api/compute/v1.preview"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -321,16 +321,17 @@ func (f *Fixture) bootNode(
 	}
 	providerID := node.Spec.ProviderID
 
-	// Ensure fake GCE Instance exists.
-	var aliasRanges []*compute.AliasIpRange
+	// Ensure fake GCE Instance exists (use BetaInstances so dynamic node
+	// additions share the same mock mutex as CCM's BetaInstances reads/updates).
+	var aliasRanges []*computebeta.AliasIpRange
 	if f.cfg.stackType != StackTypeIPv6Only && initialIPv4 != "" {
-		aliasRanges = []*compute.AliasIpRange{{IpCidrRange: initialIPv4}}
+		aliasRanges = []*computebeta.AliasIpRange{{IpCidrRange: initialIPv4}}
 	}
-	if _, err := f.gce.Compute().Instances().Get(f.ctx, instanceKey); err != nil {
-		if err := f.gce.Compute().Instances().Insert(f.ctx, instanceKey, &compute.Instance{
+	if _, err := f.gce.Compute().BetaInstances().Get(f.ctx, instanceKey); err != nil {
+		if err := f.gce.Compute().BetaInstances().Insert(f.ctx, instanceKey, &computebeta.Instance{
 			Name: name,
 			Zone: defaultZone,
-			NetworkInterfaces: []*compute.NetworkInterface{{
+			NetworkInterfaces: []*computebeta.NetworkInterface{{
 				Name:          "nic0",
 				Network:       GCENetworkURL("default"),
 				Subnetwork:    "default",
